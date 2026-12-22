@@ -100,14 +100,14 @@ Lần bấm thứ hai có mã riêng `sim-01-mxxz6idj-4`. Kết quả là `rejec
 
 | Bước | Đọc ở đâu | Điều xảy ra |
 |---|---|---|
-| 1. Nhấn nút | [`dashboard.js`, 245–254](app/public/dashboard.js#L245) | Nút bơm gọi `send({ cmd: 'start' }, 'start')`. Nút quạt dùng `fan: 1`. Khi chọn bo thật, giao diện yêu cầu xác nhận bật tải. |
-| 2. Gửi HTTP | [`send()`, 194](app/public/dashboard.js#L194) | Trình duyệt gửi JSON qua `POST /api/cmd/<thiết-bị>`. Thiết bị đang chọn quyết định đích. |
+| 1. Nhấn nút | [`dashboard.js`, 239–249](app/public/dashboard.js#L239) | Nút bơm gọi `send({ cmd: 'start' }, 'start')`. Nút quạt dùng `fan: 1`. Khi chọn bo thật, giao diện yêu cầu xác nhận bật tải. |
+| 2. Gửi HTTP | [`send()`, 188](app/public/dashboard.js#L188) | Trình duyệt gửi JSON qua `POST /api/cmd/<thiết-bị>`. Thiết bị đang chọn quyết định đích. |
 | 3. Xét quyền và điều kiện | [API, 399](app/server.js#L399) · [`rejectCommand()`, 308](app/server.js#L308) | Dịch vụ bỏ các trường nhận dạng do trình duyệt tự đặt, kiểm tra phiên, quyền, định dạng, trạng thái trực tuyến và độ mới của dữ liệu. |
 | 4. Tạo lệnh | [`issueCommand()`, 187](app/server.js#L187) | Tạo `cmd_id`, gắn `src`, thêm thông tin phiên cho bo thật, lưu vào SQLite rồi thông báo lệnh đang chờ. |
 | 5. Phát MQTT | [`publishCmd()`, 168](app/server.js#L168) | Gửi tới topic `cmd` với QoS 1. Khi thư viện xác nhận gửi, máy chủ ghi thời điểm và bắt đầu chờ ACK. |
 | 6. Xử lý tại đích | [`apply()` trên mô phỏng](app/tools/sim_esp32.js#L101) · [`handleDashboard()` trên bo](hardware/esp32/esp32.ino#L269) | Kiểm tra mã trùng, điều kiện tải, cập nhật trạng thái và trả ACK. |
 | 7. Ghép phản hồi | [`onAck()`, 210](app/server.js#L210) | Máy chủ ghép đúng `cmd_id` và tên thiết bị, cập nhật kết quả, hủy bộ đếm chờ, tính độ trễ nếu đủ thông tin. |
-| 8. Cập nhật web | [`/stream`, 388](app/server.js#L388) · [`EventSource`, 271](app/public/dashboard.js#L271) | Lúc mới mở, trình duyệt nhận ảnh chụp trạng thái hiện tại. Sau đó SSE đẩy từng thay đổi. `render()` vẽ lại giao diện. |
+| 8. Cập nhật web | [`/stream`, 388](app/server.js#L388) · [`EventSource`, 267](app/public/dashboard.js#L267) | Lúc mới mở, trình duyệt nhận ảnh chụp trạng thái hiện tại. Sau đó SSE đẩy từng thay đổi. `render()` vẽ lại giao diện. |
 
 **Đọc kết quả đúng lớp**. HTTP `202` cho biết máy chủ đã tiếp nhận và gửi yêu cầu. Xác nhận MQTT ở QoS 1 cho biết broker nhận gói từ bên gửi. ACK ứng dụng cho biết chương trình tại thiết bị đã xử lý lệnh. Telemetry tiếp theo cho biết trạng thái mà chương trình đang báo. Muốn chứng minh có nước chảy thực sự cần phép đo lưu lượng hoặc quan sát độc lập.
 
@@ -358,7 +358,7 @@ Với `sim-01` mặc định 2 giây/mẫu, 30 mẫu chứa khoảng 60 giây n�
 
 [`server.js`](app/server.js#L112) ghi gói gốc vào SQLite trước khi phân tích. Với `replay`, nó đưa mẫu vào lịch sử rồi kết thúc xử lý. Nhờ vậy một số đo nóng cũ không tự bật quạt lúc mạng hồi phục. [`sampleTime()`](app/server.js#L70) dùng thời điểm `ts` nếu hợp lệ và cách giờ nhận dưới một giờ, nếu thiếu thì dùng giờ nhận. Mẫu gửi bù rút gọn từ ESP32 mẫu thiếu `ts` nên có thể tập trung gần thời điểm kết nối lại.
 
-[`history.js`](app/public/history.js#L2) giữ tối đa 1.440 mẫu. [`canJoin()`](app/public/history.js#L19) ngăn nối hai điểm qua lần khởi động khác, khoảng mất điện hoặc khoảng cách lớn hơn 2,4 lần chu kỳ. [`plot.js`](app/public/plot.js#L68) bỏ giá trị thiếu, vẽ nét đứt cho đoạn có mẫu gửi bù và đường bậc thang cho trạng thái tải.
+[`history.js`](app/public/history.js#L2) giữ tối đa 1.440 mẫu. [`canJoin()`](app/public/history.js#L19) ngăn nối hai điểm qua lần khởi động khác, khoảng mất điện hoặc khoảng cách lớn hơn 2,4 lần chu kỳ. [`plot.js`](app/public/plot.js#L79) bỏ giá trị thiếu, vẽ nét đứt cho đoạn có mẫu gửi bù và đường bậc thang cho trạng thái tải.
 
 <a id="tep"></a>
 ## 13. Bản đồ các tệp còn lại
@@ -368,7 +368,7 @@ Với `sim-01` mặc định 2 giây/mẫu, 30 mẫu chứa khoảng 60 giây n�
 | [`local.mjs`](local.mjs#L175) | Khởi động broker, Node.js và mô phỏng. Cầu nối chỉ chạy ở chế độ USB. Phần lớp học chỉ khởi động khi có đủ tệp `lab_nhom`. Bản hiện tại tìm ACL trong `mqtt` trước |
 | [`app/mqtt-store.js`](app/mqtt-store.js) và [`app/app-db.js`](app/app-db.js) | Lưu bản tin thô, các bảng `commands`, `audit`, `rule_log` và `settings` |
 | [`index.html`](app/public/index.html), [`dashboard.css`](app/public/dashboard.css), [`dashboard.js`](app/public/dashboard.js), [`ui-state.js`](app/public/ui-state.js) | Bố cục, giao diện, hành động nút, xử lý kết nối và trạng thái điều khiển |
-| [`twin.js`](app/public/twin.js) | Đọc cùng trạng thái để hiển thị mô hình 3D. Bình nước là mô phỏng. Nhấn vào mô hình chỉ để xem |
+| [`panels.js`](app/public/panels.js) | Quản lý thanh điều hướng, cấu hình bơm, biểu đồ thu nhỏ, cảnh báo và mức nước mô phỏng. |
 | [`app/test`](app/test), [`seq-report.js`](app/tools/seq-report.js), [`outage-test.js`](app/tools/outage-test.js) | Kiểm thử, thống kê mẫu mất, trùng và gửi bù theo mã bản ghi, thử gián đoạn |
 | [`mqtt`](mqtt), [`docs/uml`](docs/uml) | Cấu hình Mosquitto, quyền topic và sơ đồ kiến trúc |
 | [`sleep/src/main.cpp`](sleep/src/main.cpp#L53) | Bài riêng về ngủ sâu, mặc định 20 giây, dùng nhiệt độ trong chip. Khoảng ngủ này độc lập với hạn bơm |

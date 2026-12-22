@@ -4,6 +4,12 @@ Dashboard theo dõi nhiệt độ, độ ẩm và điều khiển bơm, quạt q
 
 [Thuyết trình và demo 5 phút](THUYET-TRINH-5-PHUT.md) · [Giải thích mã nguồn](GIAI-THICH-CODE.md) · [Firmware Farm House](hardware/esp32/esp32.ino)
 
+## Giao diện Mầm IoT
+
+Trên [trang tổng quan](http://127.0.0.1:3001/), chọn thiết bị ở đầu trang. Nút **Khóa an toàn** dùng để khóa cả bơm và quạt. Nút cài đặt cạnh **Máy bơm** mở cấu hình thời gian và công suất. Bấm biểu tượng tải xuống ở biểu đồ để xuất CSV. Mở **Mô phỏng** để thử sự cố với sim-01. Trên điện thoại, nút menu nằm ở góc trên bên trái.
+
+Giao diện dùng [phông Manrope](app/public/assets/LICENSE-Manrope.txt) và [biểu tượng Lucide](app/public/assets/LICENSE-Lucide.txt) lưu cục bộ. Dashboard không tải mô hình 3D.
+
 ## Chạy mô phỏng trên Windows
 
 Cần Git, Node.js kèm npm, OpenSSL có trong PATH và Eclipse Mosquitto ở `C:\Program Files\mosquitto`, bao gồm `mosquitto_passwd.exe`. Dùng PowerShell để chạy từ thư mục chứa dự án.
@@ -37,7 +43,7 @@ Node.js cấp `cmd_id`, kiểm tra quyền trước khi phát lệnh và đối 
 | Đường dẫn | Chức năng |
 |---|---|
 | [`local.mjs`](local.mjs) | Khởi động hệ thống trên Windows |
-| [`app/`](app/) | Dịch vụ Node.js, web, mô hình 3D, mô phỏng, SQLite và kiểm thử |
+| [`app/`](app/) | Dịch vụ Node.js, web, mô phỏng, SQLite và kiểm thử |
 | [`mqtt/`](mqtt/) | Quyền truy cập topic, cấu hình broker, các script mẫu cho macOS |
 | [`hardware/esp32/`](hardware/esp32/) | Firmware tích hợp cho bo Farm House, bơm và quạt độc lập |
 | [`firmware/`](firmware/) | Bài mẫu ESP32 có web và MQTT, bao gồm chương trình Uno đọc DHT11 |

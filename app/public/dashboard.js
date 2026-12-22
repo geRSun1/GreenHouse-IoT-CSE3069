@@ -1,9 +1,10 @@
+import { panels, feedback } from './panels.js';
 import { drawChart, renderScenarios } from './plot.js';
 import { applyMessage, connectionState, controlAllowed, validNumber } from './ui-state.js';
 const $ = (s) => document.querySelector(s);
 let state = { broker: false, devices: {} }, streamOpen = false, current = new URLSearchParams(location.search).get('dev'), pending = 0, stopPending = false, selectionVersion = 0;
 try { current ||= localStorage.getItem('dev'); } catch {}
-const listeners = new Set(), rawMessages = [];
+const rawMessages = [];
 // Bài 6-8: người dùng hiện tại, lệnh gần đây (cmd_id -> bản ghi), nhật ký luật của thiết bị đang chọn
 let me = null, lastSentId = null, ruleLog = [];
 const cmds = new Map();
@@ -19,15 +20,11 @@ export function readView() {
   const device = state.devices[current];
   return { current, device, tele: device?.tele, connection: connectionState(state, device, streamOpen), pending };
 }
-export function subscribeView(fn) { listeners.add(fn); fn(readView()); return () => listeners.delete(fn); }
-function feedback(text, error = false) { $('#sent').textContent = text; $('#sent').classList.toggle('error', error); }
 function pill(id, text, ok) { $(id).textContent = text; $(id).className = 'pill' + (ok === true ? ' ok' : ok === false ? ' bad' : ''); }
 function selectedChanged() {
   selectionVersion++; dirty.clear(); fields.forEach((id) => { $('#' + id).value = ''; });
   feedback(''); $('#cmd').value = '{"ledG":1}';
-  $('#inspectTitle').textContent = 'Khám phá mô hình';
-  $('#inspectText').textContent = 'Chọn nhãn hoặc bộ phận để xem thông tin của thiết bị đang chọn.';
-  $('#pick').textContent = '';
+  if ($('#cfg').open) $('#cfg').close();
   try { if (current) localStorage.setItem('dev', current); } catch {}
   renderRaw(); loadHistory();
 }
@@ -129,9 +126,8 @@ function render() {
   pill('#online', 'Thiết bị: ' + (d?.status === 'online' ? 'trực tuyến' : d?.status === 'offline' ? 'ngoại tuyến' : 'chưa rõ'), d?.status === 'online' ? true : d?.status === 'offline' ? false : null);
   $('#t').textContent = display(x?.t); $('#h').textContent = display(x?.h);
   $('#sensorState').textContent = !x ? 'Chờ cảm biến' : x.code ? `Lỗi E${x.code} · ${x.sensor || 'Kiểm tra DHT11'}` : !c.ready ? 'Giá trị nhận lần cuối' : x.sensor || 'Cảm biến hoạt động';
-  $('#freshness').textContent = !c.at ? 'Chưa có dữ liệu' : c.age < 60000 ? `${Math.floor(c.age / 1000)} giây trước` : `${Math.floor(c.age / 60000)} phút trước`;
+  $('#freshness').textContent = !c.at ? 'Chưa có dữ liệu' : c.age < 60000 ? `Cập nhật ${Math.floor(c.age / 1000)} giây trước` : `Cập nhật ${Math.floor(c.age / 60000)} phút trước`;
   $('#pumpMetric').textContent = PUMP_NAMES[p.st] || '--';
-  $('#pumpMetricInfo').textContent = !x ? 'Chờ trạng thái' : !c.ready ? 'Trạng thái nhận lần cuối' : p.st === 'CHAY' ? `Đầu ra ${display(p.out)}%` : p.cool > 0 ? `Đang nghỉ ${p.cool}s` : 'Theo trạng thái thiết bị';
   $('#pst').textContent = PUMP_NAMES[p.st] || 'Chưa có dữ liệu'; $('#pst').className = 'st ' + (p.st || '');
   $('#pinfo').textContent = p.st === 'CHAY' ? `${display(p.el)} / ${display(p.lim)} giây` : p.cool > 0 ? `Nghỉ ${p.cool}s` : '';
   $('#pmsg').textContent = p.msg || (x ? 'Thiết bị chưa báo thông tin máy bơm.' : 'Chờ dữ liệu từ thiết bị.');
@@ -148,21 +144,20 @@ function render() {
     if (!x || (!dirty.has(id) && document.activeElement !== $('#' + id))) $('#' + id).value = value ?? '';
   }
   const mode = d?.mode || 'manual', online = streamOpen && state.broker && d?.status === 'online';
-  $('#modeBadge').textContent = mode === 'auto' ? 'TỰ ĐỘNG' : 'THỦ CÔNG';
   $('#modeManual').classList.toggle('on', mode === 'manual'); $('#modeAuto').classList.toggle('on', mode === 'auto');
   const R = state.rule;
   const isBoard = current === 'esp32-01';
   const fan = x?.fan;
   $('#ruleInfo').textContent = R ? `Bật quạt từ ${R.onAt} °C, tắt khi còn ${R.offAt} °C hoặc thấp hơn.` : 'Đang tải luật thông gió';
   $('#fanTarget').textContent = simulated ? 'Quạt mô phỏng' : isBoard ? 'MOTOR2 · J10' : '';
-  $('#fanState').textContent = !c.ready || fan?.on == null ? 'Chưa có dữ liệu' : fan.on ? 'Đang bật' : 'Đã tắt';
+  $('#fanState').textContent = !c.ready || fan?.on == null ? '—' : fan.on ? 'Đang bật' : 'Đã tắt';
   $('#fanInfo').textContent = mode === 'auto' ? 'Tắt quạt sẽ chuyển về thủ công. Lệnh tự động hết hạn sau 90 giây nếu không được gia hạn.' : 'Bật/tắt quạt độc lập với đèn. Chọn Tự động để điều khiển theo nhiệt độ.';
   $('#lockInfo').textContent = x?.lock ? 'Đang khóa bơm và quạt. Quản trị có thể mở khóa khi cảm biến hợp lệ.' : 'Khóa để tắt cả bơm và quạt. Chỉ quản trị mới mở khóa được.';
-  $('#pStop').textContent = p.st === 'LOI' ? 'Xác nhận lỗi' : 'Dừng bơm';
+  $('#stopLabel').textContent = p.st === 'LOI' ? 'Xác nhận lỗi' : 'Dừng bơm';
   $('#pumpTarget').textContent = simulated ? 'Mô phỏng · sim-01' : isBoard ? 'MOTOR1 · J9 · ' + (state.transport === 'usb' || x?.src === 'usb' ? 'USB qua MQTT' : 'MQTT qua Wi-Fi') : 'Chờ chọn thiết bị';
   if (isBoard && d?.status === 'offline' && state.transport === 'usb') $('#connectionDetail').textContent = 'Chưa nhận được ESP32 qua USB. Kiểm tra cáp và cổng COM. Có thể chuyển sang sim-01.';
   if (isBoard && c.ready && x?.code) $('#connectionDetail').textContent = 'ESP32 đã kết nối nhưng chưa có số đo hợp lệ. Bơm và quạt chưa được phép bật.';
-  if (x?.lock) $('#pumpHint').textContent = x.code ? 'Đang khóa. Kiểm tra cảm biến trước khi mở khóa.' : 'Đang khóa. Mở khóa tại mục Quạt thông gió để điều khiển.';
+  if (x?.lock) $('#pumpHint').textContent = x.code ? 'Đang khóa. Kiểm tra cảm biến trước khi mở khóa.' : 'Đang khóa. Nút mở khóa ở đầu trang.';
   if (c.ready && p.st === 'CHAY') {
     const elapsed = Math.min(p.lim, (p.el || 0) + Math.floor(c.age/1000));
     $('#pinfo').textContent = elapsed + ' / ' + p.lim + ' giây';
@@ -183,13 +178,12 @@ function render() {
     el.title = !allowedRole ? `Vai ${me?.role || '?'} không có quyền ${perm === 'configure' ? 'cấu hình' : 'điều khiển'}` : !c.ready && !['mode', 'lockOn', 'lockOff'].includes(k) ? c.label : pending ? 'Đang gửi lệnh' : k === 'fanOn' && mode === 'auto' ? 'Chọn Thủ công để bật quạt' : ['ledR', 'ledG'].includes(k) && x?.auto ? 'Tắt chế độ tự động tại ESP32 để điều khiển LED' : '';
   }
   $('#meta').textContent = !x ? 'Chưa nhận được telemetry' : `Nhận lúc ${fmtTime(c.at)} · RSSI ${display(x.rssi)} dBm · boot #${display(x.boot)} · seq ${display(x.seq)}${x.buf ? ` · đệm ${x.buf.n}/${x.buf.max}, đã bỏ ${x.buf.drop}` : ''}`;
-  $('#viewState').textContent = c.ready ? 'Đang hiển thị dữ liệu trực tiếp' : c.label + ' · hiệu ứng trực tiếp tạm dừng';
+  panels({ current, device: d, tele: x, connection: c }, simulated, mode);
   for (const [id, kind] of [['csvT', 'telemetry'], ['csvE', 'events']]) {
     const a = $('#' + id); a.setAttribute('aria-disabled', String(!current));
     if (current) a.href = `/api/csv/${encodeURIComponent(current)}/${kind}`; else a.removeAttribute('href');
   }
   renderEvents(d); drawChart(d);
-  for (const fn of listeners) fn(readView());
 }
 async function send(cmd, kind = '', resetFields = []) {
   const view = readView();
@@ -258,20 +252,22 @@ $('#cfgSet').onclick = () => { if (numbersValid([['duty', 1, 100, true], ['lim',
 $('#send').onclick = () => { try { const cmd = JSON.parse($('#cmd').value); if (!cmd || Array.isArray(cmd) || typeof cmd !== 'object') throw new Error(); send(cmd); } catch { feedback('JSON không hợp lệ. Cần một object, ví dụ {"ledG":1}.', true); } };
 for (const [i, name] of SONG_NAMES.entries()) { const b = document.createElement('button'); b.textContent = '♪ ' + name; b.dataset.song = i; b.dataset.control = ''; b.disabled = true; b.onclick = () => send({ play: i }); $('#songs').append(b); }
 const stopSong = document.createElement('button'); stopSong.textContent = 'Tắt âm thanh'; stopSong.dataset.control = ''; stopSong.className = 'danger'; stopSong.disabled = true; stopSong.onclick = () => send({ stop: 1 }); $('#songs').append(stopSong);
-$(location.pathname.includes('3d') ? '#navTwin' : '#navOverview').setAttribute('aria-current', 'page');
 try {
   const who = await api('/api/me');
+  if (!who.ok) throw new Error('Session unavailable');
   me = who.body;
   const roleName = { viewer: 'chỉ xem', operator: 'vận hành', admin: 'quản trị' }[me.role] || me.role;
-  $('#who').textContent = `${me.user} · ${roleName}`;
+  $('#who').textContent = me.user;
+  $('#role').textContent = roleName[0].toUpperCase() + roleName.slice(1);
+  $('#avatar').textContent = me.user.split(/[-_. ]+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
   const ACT = { view: 'xem', control: 'điều khiển (LED, bơm, chế độ luật, bật khóa)', configure: 'cấu hình (ngưỡng, bơm, dữ liệu thử, mở khóa, JSON)', audit: 'xem audit' };
-  const yes = Object.keys(ACT).filter((a) => me.can[a]), no = Object.keys(ACT).filter((a) => !me.can[a]);
-  $('#perm').textContent = `Đăng nhập: ${me.user} (vai ${me.role}). Được: ${yes.map((a) => ACT[a]).join('; ')}.${no.length ? ` Không được: ${no.map((a) => ACT[a]).join('; ')} – nút tương ứng bị khóa và máy chủ trả 403 nếu gọi thẳng API.` : ''}`;
+  $('#perm').textContent = 'Quyền của bạn gồm ' + Object.keys(ACT).filter(a=>me.can[a]).map(a=>ACT[a]).join(', ') + '.';
 } catch { /* đã chuyển tới trang đăng nhập */ }
+if (me) {
 const es = new EventSource('/stream');
 es.onmessage = (event) => {
   try { const m = JSON.parse(event.data); streamOpen = true; onExtra(m); state = applyMessage(state, m); renderDevices(); if (m.dev) { rawMessages.push(m); if (rawMessages.length > 300) rawMessages.shift(); if (m.dev === current) renderRaw(); } render(); } catch (error) { console.warn('Bỏ qua bản tin giao diện không hợp lệ', error); }
 };
 es.onerror = () => { streamOpen = false; render(); };
 setInterval(render, 1000); addEventListener('resize', render); render();
-import('./twin.js').catch((error) => { $('#loading').textContent = 'Không mở được mô hình 3D. Dashboard vẫn hoạt động. Thử tải lại trang hoặc kiểm tra WebGL.'; console.error('3D unavailable:', error); });
+}

@@ -7,8 +7,8 @@ Dùng một lần tưới để giải thích từ giao diện đến thiết b�
 ## Chuẩn bị trước giờ trình bày
 
 - Mở [dashboard nhà kính](http://127.0.0.1:3001/). Nếu chưa chạy web, mở terminal trong thư mục gốc của repo và chạy `node local.mjs`. Chờ dòng `[sim-01] online`.
-- Đăng nhập bằng tài khoản quản trị của bản mô phỏng để dùng nút tạo sự cố. Chọn **Mô phỏng · sim-01** và kiểm tra nhiệt độ, độ ẩm đã hiện. Để quạt ở **Thủ công**. Nếu mô phỏng đang khóa, chọn **Mở khóa** trong mục **Quạt thông gió** khi dữ liệu đã hợp lệ.
-- Vào **Điều khiển máy bơm → Cấu hình công suất & thời gian**. Kiểm tra 50%, tối đa 20 giây, nghỉ 10 giây. Nếu cần chỉnh, nhấn **Lưu cấu hình bơm** rồi chờ xác nhận. Chọn biểu đồ **Bơm & quạt** và khoảng **2 phút gần nhất**.
+- Đăng nhập bằng tài khoản quản trị của bản mô phỏng để dùng nút tạo sự cố. Chọn **Mô phỏng · sim-01** và kiểm tra nhiệt độ, độ ẩm đã hiện. Để quạt ở **Thủ công**. Nếu mô phỏng đang khóa, chọn **Mở khóa** ở đầu trang khi dữ liệu đã hợp lệ.
+- Trong **Điều khiển nhanh**, bấm nút cài đặt ở bên phải **Máy bơm**. Kiểm tra 50%, tối đa 20 giây, nghỉ 10 giây. Nếu cần chỉnh, nhấn **Lưu cấu hình bơm** rồi chờ xác nhận. Chọn biểu đồ **Bơm & quạt** và khoảng **2 phút**.
 - Mở sẵn các thẻ mã trong bảng sau. Dùng Ctrl+G trong VS Code để đến số dòng. Chỉ chuyển sang mã sau khi khán giả đã thấy bơm chạy.
 
 | Thẻ | Dòng cần chỉ | Một câu giải thích |
@@ -44,7 +44,7 @@ Trình duyệt ◄── SSE ─── Node.js ◄── MQTT ── Mosquitto �
 
 ### 1:15–2:00 · Cho bơm chạy và thử mất mạng
 
-*Quay lại web. Ở **Thử sự cố trên sim-01**, chọn thời lượng **10 giây**. Bấm **Chạy bơm** và chờ trạng thái CHẠY. Khi bộ đếm khoảng 3 giây, bấm **Mất mạng**. Đừng bấm Dừng bơm trong lần thử này.*
+*Quay lại web. Trong thanh điều hướng, vào **Mô phỏng → Thử sự cố trên sim-01**, chọn thời lượng **10 giây**. Bấm **Chạy bơm** và chờ trạng thái CHẠY. Khi bộ đếm khoảng 3 giây, bấm **Mất mạng**. Chọn **Xem biểu đồ** để quay về đồ thị. Để bơm tự dừng trong lần thử này.*
 
 > Bơm đã chuyển từ DỪNG sang CHẠY. Em vừa ngắt kết nối MQTT của thiết bị ảo trong 10 giây. Lúc này, màn hình có thể giữ giá trị cuối hoặc báo thiết bị ngoại tuyến. Vì vậy em sẽ đợi dữ liệu mới trước khi kết luận trạng thái của bơm.
 >

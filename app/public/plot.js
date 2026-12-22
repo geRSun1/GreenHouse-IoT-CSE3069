@@ -43,17 +43,27 @@ export function drawChart(device = {}) {
   $('plotSummary').textContent = points.length + ' mẫu · ' + replay + ' mẫu gửi bù';
   canvas.setAttribute('aria-label', [a,b,$('plotSummary').textContent].filter(Boolean).join(', '));
   const temps = points.map(p => p[1]).filter(Number.isFinite);
-  const lo = view === 'climate' ? Math.floor(Math.min(...temps, 22) - 1) : view === 'signal' ? -100 : 0;
-  const hi = view === 'climate' ? Math.ceil(Math.max(...temps, 33) + 1) : view === 'signal' ? -20 : 100;
-  const Y = (v, right) => base - (base-top) * (right ? v / (view === 'loads' ? 1 : 100) : (v-lo)/(hi-lo));
-  g.font = '10px system-ui'; g.fillStyle = '#62786f'; g.textAlign = 'center';
+  const humid = points.map(p=>p[2]).filter(Number.isFinite);
+  const extent = (vs, margin, fallback) => {
+    if (!vs.length) return fallback;
+    const min = Math.min(...vs), max = Math.max(...vs);
+    const step = Math.max(1, Math.ceil((max-min+2*margin)/4));
+    const start = Math.floor((min+max)/2)-2*step;
+    return [start, start+4*step];
+  };
+  const [tMin,tMax] = extent(temps,1.4,[20,32]);
+  const [hMin,hMax] = extent(humid,3,[20,100]);
+  const lo = view === 'climate' ? tMin : view === 'signal' ? -100 : 0;
+  const hi = view === 'climate' ? tMax : view === 'signal' ? -20 : 100;
+  const Y = (v, right) => base - (base-top) * (right ? (view === 'loads' ? v : (v-hMin)/(hMax-hMin)) : (v-lo)/(hi-lo));
+  g.font = '500 11px "Manrope Variable", sans-serif'; g.fillStyle = '#6e8383'; g.textAlign = 'center';
   for (let i = 0; i <= 4; i++) {
     const y = base - i * (base - top) / 4;
-    g.strokeStyle = '#e4ebe7'; g.beginPath(); g.moveTo(L,y); g.lineTo(R,y); g.stroke();
-    g.fillText(Math.round(lo + i*(hi-lo)/4), 17,y+3);
-    if (b && (view !== 'loads' || i % 4 === 0)) g.fillText(view === 'loads' ? i/4 : i*25, R+17,y+3);
+    g.strokeStyle = '#d8e4e2'; g.setLineDash([4,5]); g.beginPath(); g.moveTo(L,y); g.lineTo(R,y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#a85829'; g.fillText(Math.round(lo + i*(hi-lo)/4), 17,y+3);
+    g.fillStyle = '#2979b7'; if (b && (view !== 'loads' || i % 4 === 0)) g.fillText(view === 'loads' ? i/4 : hMin+i*(hMax-hMin)/4, R+17,y+3);
   }
-  const ticks = W < 430 ? 2 : 4;
+  g.fillStyle = '#6e8383'; const ticks = W < 430 ? 2 : W < 600 ? 4 : 5;
   for (let i=0; i<=ticks; i++) {
     const ts = from + (now-from)*i/ticks;
     g.fillText(fmt(ts), X(ts), H-6);
@@ -65,9 +75,10 @@ export function drawChart(device = {}) {
     g.fillStyle = i.kind === 'power' ? '#aa2838' : '#90600f';
     if (width > 52) g.fillText(names[i.kind], x + width/2, top+11, width-3);
   }
+  $('plotKey').hidden = !replay && !incidents.length;
   function series(index, color, right) {
     let prev, count = 0;
-    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2;
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2.25; g.lineJoin='round'; g.lineCap='round';
     for (const p of points) {
       if (!Number.isFinite(p[index])) { prev = null; continue; }
       const x = X(p[0]), y = Y(p[index],right) - (right && view === 'loads' ? 3 : 0);
@@ -78,16 +89,16 @@ export function drawChart(device = {}) {
         if (view === 'loads') g.lineTo(x,lastY);
         g.lineTo(x,y); g.stroke();
       }
-      if (!prev || points.length < 80 || p[6]) {
-        g.beginPath(); g.arc(x,y,1.8,0,2*Math.PI); g.fill();
+      if (!prev || points.length < 3 || p[6] || p === points.at(-1)) {
+        g.beginPath(); g.arc(x,y,p===points.at(-1) ? 3.5 : 2,0,2*Math.PI); g.fill();
       }
       count++; prev = p;
     }
     g.setLineDash([]);
     return count;
   }
-  let n = series(view === 'climate' ? 1 : view === 'loads' ? 3 : 5, '#c27139',false);
-  if (b) n += series(view === 'loads' ? 4 : 2,'#3985b2',true);
+  let n = series(view === 'climate' ? 1 : view === 'loads' ? 3 : 5, '#e8783d',false);
+  if (b) n += series(view === 'loads' ? 4 : 2,'#398ce3',true);
   if (!n) {
     g.fillStyle = '#62786f';
     g.fillText(view === 'signal' && device.tele?.src === 'usb' ? 'USB không đo RSSI Wi-Fi' : 'Chưa có số đo trong khoảng này', W/2,H/2);

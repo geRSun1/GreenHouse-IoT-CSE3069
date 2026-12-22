@@ -1,63 +1,141 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nhà kính · Tổng quan</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tổng quan nhà kính · Mầm IoT</title>
 <link rel="stylesheet" href="/dashboard.css">
-<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
 <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Nhà kính IoT, trang tổng quan"><span class="brand-mark" aria-hidden="true">♧</span><span><strong>Nhà kính IoT</strong><small>GIÁM SÁT &amp; ĐIỀU KHIỂN</small></span></a>
-  <nav aria-label="Điều hướng"><a id="navOverview" href="/">Tổng quan</a><a id="navTwin" href="/3d.html">Bản sao số</a><span id="who" class="pill">Đang kiểm tra đăng nhập…</span><button id="logout" class="ghost">Đăng xuất</button></nav>
-</header>
-<main class="shell">
-  <div class="page-heading"><div><span class="eyebrow">Không gian vận hành</span><h1>Điều hành nhà kính</h1><p>Cảm biến, thiết bị và mô hình trong một góc nhìn.</p><p id="perm" class="hint">Đang kiểm tra quyền…</p></div><div class="device-select"><label for="dev">Thiết bị đang xem</label><select id="dev"><option value="">Đang kết nối…</option></select></div></div>
-  <section id="connection" class="connection muted" aria-label="Tình trạng kết nối"><span class="status-orb" aria-hidden="true"></span><div><strong id="connectionTitle">Đang kết nối ứng dụng</strong><p id="connectionDetail">Chờ dữ liệu từ MQTT…</p></div><div class="status-group"><span id="broker" class="pill">MQTT: đang chờ</span><span id="online" class="pill">ESP32: đang chờ</span></div></section>
-  <div class="workspace">
-    <div class="dashboard" id="panel">
-      <section class="metrics" aria-label="Thông số chính">
-        <article class="card metric"><div class="metric-label">Nhiệt độ <span class="metric-icon" aria-hidden="true">°</span></div><div class="metric-value"><span id="t">--</span> <small>°C</small></div><p id="sensorState">Chờ cảm biến</p></article>
-        <article class="card metric humidity"><div class="metric-label">Độ ẩm <span class="metric-icon" aria-hidden="true">≈</span></div><div class="metric-value"><span id="h">--</span> <small>%</small></div><p id="freshness">Chưa có dữ liệu</p></article>
-        <article class="card metric pump-metric"><div class="metric-label">Máy bơm <span class="metric-icon" aria-hidden="true">↻</span></div><div id="pumpMetric" class="metric-value">--</div><p id="pumpMetricInfo">Chờ trạng thái</p></article>
-      </section>
-      <section class="card" aria-labelledby="chartTitle">
-        <div class="section-head plot-head">
-          <div><h2 id="chartTitle">Diễn biến nhà kính</h2><p id="plotSummary">Đang chờ số đo</p></div>
-          <select id="range" aria-label="Khoảng thời gian"><option value="2">2 phút gần nhất</option><option value="10">10 phút gần nhất</option><option value="30">30 phút gần nhất</option></select>
-        </div>
-        <div class="plot-nav">
-          <div class="segmented" aria-label="Chọn biểu đồ"><button data-plot="climate" class="on" aria-pressed="true">Môi trường</button><button data-plot="loads" aria-pressed="false">Bơm &amp; quạt</button><button data-plot="signal" aria-pressed="false">Tín hiệu</button></div>
-          <div class="legend"><span id="legendA">Nhiệt độ · °C</span><span id="legendB">Độ ẩm · %</span></div>
-        </div>
-        <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Đồ thị thông số theo thời gian"></canvas></div>
-        <div class="plot-key"><span>▧ Gián đoạn mạng</span><span>▧ Mất điện</span><span>┄ Mẫu gửi bù</span></div>
-        <p id="sampleInfo" class="hint">Di chuột hoặc chạm lên biểu đồ để xem số đo.</p>
-        <div class="chart-footer"><span id="meta">Chưa nhận được dữ liệu</span><span>Tải CSV hôm nay<a id="csvT" aria-disabled="true">Cảm biến ↓</a><a id="csvE" aria-disabled="true">Sự kiện ↓</a></span></div>
-        <div id="scenarios" hidden>
-          <div class="toggle-row"><strong>Thử sự cố trên sim-01</strong><select id="duration" aria-label="Thời lượng sự cố"><option value="20">20 giây</option><option value="10">10 giây</option><option value="45">45 giây</option><option value="90">90 giây</option></select></div>
-          <div class="scenario-actions"><button data-case="jitter">Mạng chập chờn</button><button data-case="network">Mất mạng</button><button data-case="power">Mất điện</button></div>
-          <p id="scenarioInfo" class="hint" role="status"></p>
-        </div>
-      </section>
-      <div class="controls-grid">
-        <section class="card" aria-labelledby="pumpTitle"><div class="section-head"><div><h2 id="pumpTitle">Điều khiển máy bơm</h2><p id="pumpTarget">Chờ chọn thiết bị</p></div><span class="badge">≤ 20 s</span></div><div class="pump-summary"><span id="pst" class="st">--</span><span id="pinfo" class="mut"></span></div><p id="pmsg" class="mut">Chờ dữ liệu từ thiết bị.</p><div class="actions"><button id="pStart" class="primary" data-control="start" disabled>Chạy bơm</button><button id="pStop" class="danger" data-control="stopPump" disabled>Dừng bơm</button></div><p id="pumpHint" class="hint">Điều khiển chỉ khả dụng khi dữ liệu mới và thiết bị trực tuyến.</p><details class="settings"><summary>Cấu hình công suất &amp; thời gian</summary><div class="field-grid"><label for="duty">Công suất (%)<input id="duty" type="number" min="1" max="100" step="1" data-control data-perm="configure" disabled></label><label for="lim">Tối đa 3–20 s<input id="lim" type="number" min="3" max="20" step="1" data-control data-perm="configure" disabled></label><label for="cd">Nghỉ (s)<input id="cd" type="number" min="0" max="600" step="1" data-control data-perm="configure" disabled></label></div><button id="cfgSet" class="full" style="margin-top:10px" data-control data-perm="configure" disabled>Lưu cấu hình bơm</button></details></section>
-        <section class="card" aria-labelledby="lightsTitle"><div class="section-head"><div><h2 id="lightsTitle">Đèn &amp; tự động hóa</h2><p id="autoHint">Điều khiển riêng từng đèn</p></div></div><div class="toggle-row"><span>LED đỏ</span><button data-k="ledR" data-control="ledR" aria-label="Bật tắt LED đỏ" aria-pressed="false" disabled>--</button></div><div class="toggle-row"><span>LED xanh</span><button data-k="ledG" data-control="ledG" aria-label="Bật tắt LED xanh" aria-pressed="false" disabled>--</button></div><div class="toggle-row"><span>Dải LED</span><div class="segmented" role="group" aria-label="Chế độ dải LED"><button data-arr="0" data-control disabled>Tắt</button><button data-arr="1" data-control disabled>Bật</button><button data-arr="2" data-control disabled>Nháy</button></div></div><div class="toggle-row"><span>Tự động tại ESP32 (LED đỏ/xanh)</span><button data-k="auto" data-control data-perm="configure" aria-label="Bật tắt tự động tại ESP32" aria-pressed="false" disabled>--</button></div><div class="threshold"><label for="th">Ngưỡng (°C)</label><input id="th" type="number" min="0" max="50" step="0.5" data-control data-perm="configure" disabled><button id="thSet" data-control data-perm="configure" disabled>Áp dụng</button></div></section>
-      </div>
-      <div class="controls-grid">
-        <section class="card" aria-labelledby="ruleTitle"><div class="section-head"><div><h2 id="ruleTitle">Quạt thông gió</h2><p id="ruleInfo">Điều khiển độc lập với LED xanh</p></div><span id="modeBadge" class="badge">--</span></div>
-        <div class="toggle-row"><strong id="fanState">Chưa có dữ liệu</strong><span class="hint" id="fanTarget"></span></div>
-        <div class="actions"><button class="primary" id="fanOn" data-control="fanOn" disabled>Bật quạt</button><button class="danger" id="fanOff" data-control="fanOff" disabled>Tắt quạt</button></div><div class="toggle-row"><span>Chế độ quạt</span><div class="segmented" role="group" aria-label="Chế độ luật tự động"><button id="modeManual" data-control="mode" disabled>Thủ công</button><button id="modeAuto" data-control="mode" disabled>Tự động</button></div></div><p id="fanInfo" class="hint">Chờ dữ liệu quạt.</p><div class="toggle-row"><span>Khóa an toàn tại ESP32</span><div class="actions"><button id="lockOn" class="danger" data-control="lockOn" disabled>Khóa</button><button id="lockOff" data-control="lockOff" data-perm="configure" disabled>Mở khóa</button></div></div><p id="lockInfo" class="hint">Khóa sẽ dừng cả bơm và quạt. Chỉ quản trị được mở khóa.</p><details class="settings"><summary>Nhật ký quyết định của luật</summary><ul id="ruleLog" class="event-list"><li class="empty">Chưa có.</li></ul></details></section>
-        <section class="card" aria-labelledby="cmdTitle"><div class="section-head"><div><h2 id="cmdTitle">Lệnh gần đây</h2><p>Chỉ "đã xác nhận" khi ESP32 gửi ack đúng mã lệnh</p></div></div><ul id="cmds" class="event-list cmd-list"><li class="empty">Chưa có lệnh.</li></ul></section>
-      </div>
-      <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
-      <section class="card" aria-labelledby="eventsTitle"><div class="section-head"><div><h2 id="eventsTitle">Nhật ký hoạt động</h2><p>Sự kiện của thiết bị đang chọn</p></div><span id="eventCount" class="badge">0 sự kiện</span></div><ul id="events" class="event-list"><li class="empty">Chưa có sự kiện.</li></ul></section>
+<div class="layout">
+<aside class="side" id="sidebar">
+  <div class="side-head"><a class="brand" href="#overview" aria-label="Mầm IoT, tổng quan"><svg viewBox="0 0 42 42" aria-hidden="true" class="mark"><path fill="currentColor" d="M20 38C7 38 2 28 2 15c11 0 18 5 18 15v8Z"/><path fill="currentColor" d="M22 27C17 10 30 4 40 3c0 15-6 23-18 24Z"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" d="M18 36q1-12 10-20"/><circle cx="11" cy="7" r="4.1" fill="#44c89b"/></svg><b>Mầm<span>IoT</span></b></a><button id="closeSide" class="icon-btn mobile" aria-label="Đóng menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" />  <path d="m6 6 12 12" /></svg></button></div>
+  <nav aria-label="Điều hướng chính">
+    <p>Vận hành</p>
+    <a href="#overview" aria-current="location"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" />  <rect width="7" height="7" x="14" y="3" rx="1" />  <rect width="7" height="7" x="14" y="14" rx="1" />  <rect width="7" height="7" x="3" y="14" rx="1" /></svg>Tổng quan</a>
+    <a href="#devices"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5H3" />  <path d="M12 19H3" />  <path d="M14 3v4" />  <path d="M16 17v4" />  <path d="M21 12h-9" />  <path d="M21 19h-5" />  <path d="M21 5h-7" />  <path d="M8 10v4" />  <path d="M8 12H3" /></svg>Thiết bị</a>
+    <a href="#lab" id="labNav" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />  <path d="M6.453 15h11.094" />  <path d="M8.5 2h7" /></svg>Mô phỏng</a>
+    <p>Hệ thống</p>
+    <a href="#logs"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />  <path d="M3 3v5h5" />  <path d="M12 7v5l4 2" /></svg>Nhật ký</a>
+    <a href="#technical"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2" />  <path d="M11 13h4" />  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></svg>Công cụ MQTT</a>
+  </nav>
+  <div class="side-foot">
+    <div class="health">
+      <div class="health-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" />  <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />  <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />  <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />  <circle cx="12" cy="12" r="2" /></svg> Kết nối</div>
+      <div id="broker" class="pill">MQTT</div>
+      <div id="online" class="pill">Thiết bị</div>
     </div>
-    <aside class="twin-column" aria-labelledby="twinTitle"><section class="card twin-card"><div class="section-head"><div><h2 id="twinTitle">Bản sao số 3D</h2><p>Quan sát nhà kính và từng bộ phận</p></div><span class="badge">CHỈ QUAN SÁT</span></div><div class="viewport"><div id="view" aria-label="Mô hình 3D nhà kính"></div><div id="loading">Đang tải mô hình 3D…</div><div id="viewState" class="view-state">Chờ dữ liệu từ thiết bị</div></div><div id="views" role="group" aria-label="Góc nhìn mô hình"><button data-cam="iso">Phối cảnh</button><button data-cam="front">Trước</button><button data-cam="top">Trên</button><button data-cam="right">Phải</button></div><p class="twin-help">Kéo để xoay · cuộn để phóng to.<br>Bấm bộ phận để xem thông tin, không gửi lệnh.</p><div class="inspection" aria-live="polite"><strong id="inspectTitle">Khám phá mô hình</strong><p id="inspectText">Chọn nhãn hoặc bộ phận. Các nút điều khiển thiết bị nằm trong dashboard.</p><p id="pick"></p></div><div class="twin-details"><div><div class="section-head"><h2>Bình nước</h2><span class="badge">MÔ PHỎNG</span></div><div class="row"><div class="bar"><i id="wBar"></i></div><b id="wPct">--</b></div><p id="wMsg" class="hint">Chưa có cảm biến mực nước. Không dùng để quyết định tưới.</p></div><details class="settings"><summary>Âm thanh thiết bị · Buzzer</summary><p class="hint" id="soundTarget">Chờ chọn thiết bị</p><div id="songs"></div></details></div></section></aside>
+    <div class="me">
+      <button id="accountBtn" aria-label="Thông tin và quyền tài khoản" aria-expanded="false"><span id="avatar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" />  <path d="M20 21a8 8 0 0 0-16 0" /></svg></span><span><b id="who">Tài khoản</b><small id="role">Đang kết nối</small></span></button>
+      <button id="logout" class="icon-btn" title="Đăng xuất" aria-label="Đăng xuất"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" />  <path d="M21 12H9" />  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg></button>
+      <div id="perm" hidden></div>
+    </div>
   </div>
-  <details class="card technical"><summary>Công cụ kỹ thuật · MQTT &amp; JSON</summary><div class="advanced-grid"><section><h3>Gửi lệnh JSON</h3><p class="hint">Dành cho kiểm thử, chỉ tài khoản quản trị. Lệnh được gửi tới thiết bị đang chọn và chờ xác nhận như mọi lệnh khác.</p><label class="visually-hidden" for="cmd">Nội dung lệnh JSON</label><textarea id="cmd" rows="3" data-control data-perm="configure" disabled>{"ledG":1}</textarea><button id="send" data-control data-perm="configure" disabled>Gửi lệnh JSON</button></section><section><h3>Tin MQTT của thiết bị đang chọn</h3><ul id="raw"><li class="empty">Chưa có bản tin trong phiên xem này.</li></ul></section></div></details>
-  <footer class="footer"><span>Nhà kính IoT · MQTT / ESP32</span><span>Chỉ báo thời gian dùng lúc ứng dụng nhận telemetry.</span></footer>
-</main>
+</aside>
+<button class="shade" id="shade" aria-label="Đóng điều hướng" hidden></button>
+<main>
+ <header class="top" id="overview">
+   <div class="mobile-bar mobile"><button id="openSide" class="icon-btn" aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16" />  <path d="M4 12h16" />  <path d="M4 19h16" /></svg></button><a class="brand" href="#overview"><svg viewBox="0 0 42 42" aria-hidden="true" class="mark"><path fill="currentColor" d="M20 38C7 38 2 28 2 15c11 0 18 5 18 15v8Z"/><path fill="currentColor" d="M22 27C17 10 30 4 40 3c0 15-6 23-18 24Z"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4" d="M18 36q1-12 10-20"/><circle cx="11" cy="7" r="4.1" fill="#44c89b"/></svg><b>Mầm<span>IoT</span></b></a></div>
+   <div class="heading"><h1>Tổng quan nhà kính</h1>
+   <div class="subtitle"><span id="live" class="live">Đang kết nối</span><span id="day"></span></div></div>
+   <div class="top-actions">
+    <label for="dev" class="select-box device"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20v2" />  <path d="M12 2v2" />  <path d="M17 20v2" />  <path d="M17 2v2" />  <path d="M2 12h2" />  <path d="M2 17h2" />  <path d="M2 7h2" />  <path d="M20 12h2" />  <path d="M20 17h2" />  <path d="M20 7h2" />  <path d="M7 20v2" />  <path d="M7 2v2" />  <rect x="4" y="4" width="16" height="16" rx="2" />  <rect x="8" y="8" width="8" height="8" rx="1" /></svg><select id="dev" aria-label="Thiết bị đang xem"><option value="">Đang kết nối…</option></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></label>
+    <div class="safety" id="safety"><button id="lockOn" data-control="lockOn" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" />  <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> Khóa an toàn</button><button id="lockOff" data-control="lockOff" data-perm="configure" disabled hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" />  <path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg> Mở khóa</button></div>
+   </div>
+ </header>
+ <section id="connection" class="connection muted" aria-live="polite"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />  <path d="M12 16v-4" />  <path d="M12 8h.01" /></svg><div><strong id="connectionTitle">Đang kết nối</strong><p id="connectionDetail"></p></div></section>
+ <div id="locked" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />  <path d="M12 8v4" />  <path d="M12 16h.01" /></svg><p id="lockInfo"></p></div>
+ <section class="metrics" aria-label="Trạng thái hiện tại">
+  <article class="card metric heat">
+   <div class="metric-label"><i><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></svg></i>Nhiệt độ</div>
+   <div class="metric-line"><b><span id="t">--</span><small>°C</small></b><canvas id="tempLine" aria-hidden="true"></canvas></div>
+   <p id="sensorState">Chờ dữ liệu</p>
+  </article>
+  <article class="card metric humidity">
+   <div class="metric-label"><i><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></svg></i>Độ ẩm không khí</div>
+   <div class="metric-line"><b><span id="h">--</span><small>%</small></b><canvas id="humidLine" aria-hidden="true"></canvas></div>
+   <p id="freshness">Chưa có dữ liệu</p>
+  </article>
+  <article class="card metric pump">
+   <div class="metric-label"><i><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" />  <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" />  <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></svg></i>Máy bơm</div>
+   <div class="metric-line"><b id="pumpMetric">--</b><i class="state-dot" id="pumpDot"></i></div>
+   <p id="pumpMetricInfo">Chờ trạng thái</p>
+  </article>
+  <article class="card metric fan">
+   <div class="metric-label"><i><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618z" />  <path d="M12 12v.01" /></svg></i>Quạt thông gió</div>
+   <div class="metric-line"><b id="fanState">--</b><i class="state-dot" id="fanDot"></i></div>
+   <p id="modeBadge">Chờ trạng thái</p>
+  </article>
+ </section>
+ <div class="focus">
+  <section class="card chart-card">
+    <div class="line"><h2>Biểu đồ theo dõi</h2><div class="row">
+      <label class="select-box slim"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />  <path d="M3 3v5h5" />  <path d="M12 7v5l4 2" /></svg><select id="range" aria-label="Khoảng thời gian"><option value="2">2 phút</option><option value="10">10 phút</option><option value="30">30 phút</option></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></label>
+      <details class="exports"><summary aria-label="Xuất dữ liệu CSV" title="Tải CSV"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3" />  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <path d="m7 10 5 5 5-5" /></svg></summary><div><strong>CSV hôm nay</strong><a id="csvT" aria-disabled="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" />  <path d="m19 9-5 5-4-4-3 3" /></svg> Cảm biến</a><a id="csvE" aria-disabled="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2v5a1 1 0 0 0 1 1h5" />  <path d="M14.5 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v4.512" />  <path d="M7 15.5v1.7l1 .625" />  <circle cx="7" cy="17" r="5" /></svg> Sự kiện</a></div></details>
+    </div></div>
+    <div class="tabs" aria-label="Chọn biểu đồ"><button data-plot="climate" class="on" aria-pressed="true">Môi trường</button><button data-plot="loads" aria-pressed="false">Bơm &amp; quạt</button><button data-plot="signal" aria-pressed="false">Tín hiệu</button></div>
+    <div class="legend"><span id="legendA">Nhiệt độ</span><span id="legendB">Độ ẩm</span><span id="plotSummary"></span></div>
+    <div class="chart-wrap"><canvas id="chart" role="img" aria-label="Đồ thị thông số"></canvas></div>
+    <div class="plot-key" id="plotKey" hidden><span>Gián đoạn mạng</span><span>Mất điện</span><span>Mẫu gửi bù</span></div>
+    <p id="sampleInfo" class="hint">Di chuột hoặc chạm vào biểu đồ để xem số đo.</p>
+  </section>
+  <section class="card quick" id="devices">
+   <div class="line"><h2>Điều khiển nhanh</h2><span class="quick-live" id="quickTarget"></span></div>
+   <div class="machine">
+    <div class="pump-name"><i class="mini pump"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" />  <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" />  <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></svg></i><div><h3>Máy bơm</h3><p id="pumpTarget" class="hint"></p></div><button id="cfgOpen" class="icon-btn edge" aria-label="Cấu hình công suất và thời gian" title="Cấu hình bơm"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 17H5" />  <path d="M19 7h-9" />  <circle cx="17" cy="17" r="3" />  <circle cx="7" cy="7" r="3" /></svg></button></div>
+    <div class="line pump-status"><span id="pst" class="st"></span><span id="pinfo"></span></div>
+    <progress id="runBar" max="20" value="0" aria-label="Tiến độ chạy bơm"></progress>
+    <div class="actions"><button id="pStart" class="primary" data-control="start" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>Chạy bơm</button><button id="pStop" class="stop" data-control="stopPump" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></svg><span id="stopLabel">Dừng bơm</span></button></div>
+    <p id="pumpHint" class="hint"></p><p id="pmsg" class="hint" hidden></p>
+   </div>
+   <div class="machine">
+    <div class="pump-name"><i class="mini fan" id="fanIcon"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618z" />  <path d="M12 12v.01" /></svg></i><div><h3>Quạt thông gió</h3><p id="fanTarget" class="hint"></p></div></div>
+    <div class="line fan-mode"><span>Chế độ</span><div class="segments"><button id="modeManual" data-control="mode" disabled>Thủ công</button><button id="modeAuto" data-control="mode" disabled>Tự động</button></div></div>
+    <div class="actions"><button class="primary" id="fanOn" data-control="fanOn" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10" />  <path d="M18.4 6.6a9 9 0 1 1-12.77.04" /></svg>Bật quạt</button><button id="fanOff" class="stop" data-control="fanOff" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v10" />  <path d="M18.4 6.6a9 9 0 1 1-12.77.04" /></svg>Tắt quạt</button></div>
+    <p id="ruleInfo" class="hint"></p><p class="hint" id="fanInfo"></p>
+   </div>
+  </section>
+ </div>
+ <dialog id="cfg"><div class="line"><h2>Cấu hình máy bơm</h2><button id="cfgClose" class="icon-btn" aria-label="Đóng cấu hình"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" />  <path d="m6 6 12 12" /></svg></button></div>
+   <p class="hint" id="cfgTarget"></p>
+   <div class="fields"><label>Công suất (%)<input id="duty" type="number" min="1" max="100" step="1" data-control data-perm="configure" disabled></label>
+    <label>Tối đa (giây)<input id="lim" type="number" min="3" max="20" step="1" data-control data-perm="configure" disabled></label>
+    <label>Nghỉ (giây)<input id="cd" type="number" min="0" max="600" step="1" data-control data-perm="configure" disabled></label></div>
+   <p class="hint" id="cfgInfo">Mỗi lần chạy từ 3 đến 20 giây. Thời gian nghỉ tối đa 600 giây.</p><p role="status" id="cfgStatus"></p>
+   <button id="cfgSet" class="primary" data-control data-perm="configure" disabled>Lưu cấu hình bơm</button>
+ </dialog>
+ <div class="pair">
+  <section class="card pane">
+   <div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />  <path d="M9 18h6" />  <path d="M10 22h4" /></svg>Chiếu sáng</h2></div>
+   <div class="split-row"><label for="red">LED đỏ</label><button id="red" data-k="ledR" data-control="ledR" aria-pressed="false" disabled>--</button></div>
+   <div class="split-row"><label for="green">LED xanh</label><button id="green" data-k="ledG" data-control="ledG" aria-pressed="false" disabled>--</button></div>
+   <div class="split-row"><span>Dải LED</span><div class="segments"><button data-arr="0" data-control disabled>Tắt</button><button data-arr="1" data-control disabled>Bật</button><button data-arr="2" data-control disabled>Nháy</button></div></div>
+   <div class="split-row"><div><label for="auto">Tự động theo nhiệt độ</label><p class="hint" id="autoHint"></p></div><button id="auto" data-k="auto" data-control data-perm="configure" aria-pressed="false" disabled>--</button></div>
+   <div class="split-row"><label for="th">Ngưỡng (°C)</label><div class="row"><input id="th" type="number" min="0" max="50" step="0.5" data-control data-perm="configure" disabled><button id="thSet" data-control data-perm="configure" disabled>Áp dụng</button></div></div>
+  </section>
+  <div class="stack">
+   <section class="card pane"><div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />  <path d="M16 9a5 5 0 0 1 0 6" />  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></svg>Âm thanh thiết bị</h2></div><p class="hint" id="soundTarget"></p><div id="songs"></div></section>
+   <section class="card pane"><div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05" />  <path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" /></svg>Bình nước</h2><span class="tag">Mô phỏng</span></div>
+    <div class="water"><div><i id="wBar"></i></div><b id="wPct">--</b></div><p class="hint">Mức nước minh họa. Hệ thống chưa có cảm biến mực nước.</p>
+   </section>
+  </div>
+ </div>
+ <div id="lab"><section class="card pane" id="scenarios" hidden>
+    <div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" />  <path d="M6.453 15h11.094" />  <path d="M8.5 2h7" /></svg>Thử sự cố trên sim-01</h2><label class="select-box slim"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" />  <line x1="12" x2="15" y1="14" y2="11" />  <circle cx="12" cy="14" r="8" /></svg><select id="duration" aria-label="Thời lượng sự cố"><option value="20">20 giây</option><option value="10">10 giây</option><option value="45">45 giây</option><option value="90">90 giây</option></select><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></label></div>
+    <div class="scenario-actions"><button data-case="jitter"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg>Mạng chập chờn</button><button data-case="network"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h.01" />  <path d="M8.5 16.429a5 5 0 0 1 7 0" />  <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />  <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />  <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />  <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />  <path d="m2 2 20 20" /></svg>Mất mạng</button><button data-case="power"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10.768 5.111 13.44 2.44a1.5 1.5 0 0 1 2.474 1.561l-1.633 4.625" />  <path d="m18.889 13.232.672-.672A1.5 1.5 0 0 0 18.5 10h-2.844" />  <path d="m2 2 20 20" />  <path d="m7.94 7.94-3.5 3.499A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l5.5-5.5" /></svg>Mất điện</button></div>
+    <div class="line"><p id="scenarioInfo" class="hint" role="status"></p><a href="#overview" class="back-chart">Xem biểu đồ <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7h10v10" />  <path d="M7 17 17 7" /></svg></a></div>
+ </section></div>
+ <div id="logs" class="pair">
+    <section class="card pane"><div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 5h8" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="m3 17 2 2 4-4" />  <path d="m3 7 2 2 4-4" /></svg>Lệnh gần đây</h2></div><ul id="cmds" class="log"></ul></section>
+    <section class="card pane"><div class="line"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />  <path d="M3 3v5h5" />  <path d="M12 7v5l4 2" /></svg>Nhật ký hoạt động</h2><span class="tag" id="eventCount"></span></div><ul id="events" class="log"></ul></section>
+ </div>
+ <details class="card pane fold"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" />  <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" />  <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></svg>Nhật ký quyết định của quạt <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></summary><ul id="ruleLog" class="log"></ul></details>
+ <details class="card pane fold" id="technical"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 11 2-2-2-2" />  <path d="M11 13h4" />  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></svg>Công cụ kỹ thuật · MQTT &amp; JSON <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></summary>
+    <p id="meta" class="hint"></p><div class="devtools"><div><label for="cmd">Nội dung lệnh JSON</label><textarea id="cmd" rows="4" data-control data-perm="configure" disabled>{"ledG":1}</textarea><button id="send" class="primary" data-control data-perm="configure" disabled>Gửi lệnh JSON</button></div>
+    <div><h3>Tin MQTT của thiết bị</h3><ul id="raw" class="log"></ul></div></div>
+ </details>
+ <footer>Mầm IoT <span>ESP32 · MQTT</span></footer>
+</main></div>
+<div class="toast" hidden id="toast"><span id="sent" role="status" aria-live="polite"></span><button id="clearMsg" class="icon-btn" aria-label="Đóng thông báo"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18" />  <path d="m6 6 12 12" /></svg></button></div>
 </body>
 </html>

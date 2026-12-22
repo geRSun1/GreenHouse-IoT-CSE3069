@@ -56,13 +56,29 @@ test('history and event buffers are bounded', () => {
   for (let i = 0; i < 250; i++) s = applyMessage(s, { kind: 'event', dev: 'a', data: { msg: 'event' }, ts: i + 1 });
   assert.equal(s.devices.a.hist.length, 1440); assert.equal(s.devices.a.events.length, 200);
 });
-test('3D cannot send commands and both routes use shared dashboard', () => {
-  const twin = fs.readFileSync(new URL('../public/twin.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(twin, /\/api\/cmd|\bfetch\s*\(|\bsend\s*\(|\bEventSource\s*\(/);
-  assert.match(twin, /inspect\('pump'\)/);
-  for (const page of ['index.html', '3d.html']) {
-    const html = fs.readFileSync(new URL('../public/' + page, import.meta.url), 'utf8');
-    assert.match(html, /src="\/dashboard.js"/); assert.match(html, /CHỈ QUAN SÁT/);
-    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]); assert.equal(new Set(ids).size, ids.length);
+const source = name => fs.readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
+test('Dashboard keeps all controls and has unique targets for the scripts and navigation', () => {
+  const html = source('index.html');
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const match of html.matchAll(/href="#([\w-]+)"/g)) assert.ok(ids.includes(match[1]), match[1]);
+  for (const file of ['panels.js', 'dashboard.js', 'plot.js']) {
+    const selectors = file === 'plot.js' ? /\$\('([\w-]+)'\)/g : /\$\('#([\w-]+)'\)/g;
+    for (const match of source(file).matchAll(selectors))
+      assert.ok(ids.includes(match[1]), file+' needs '+match[1]);
   }
+  for (const id of ['dev','chart','cfgOpen','pStart','pStop','fanOn','fanOff','lockOn','lockOff',
+                    'red','green','auto','songs','scenarios','csvT','csvE','cmds','events','ruleLog','raw','send'])
+    assert.ok(ids.includes(id), 'missing '+id);
+  assert.equal((html.match(/data-case="/g)||[]).length,3);
+  assert.equal((html.match(/data-plot="/g)||[]).length,3);
+  assert.match(html,/id="lim"[^>]*min="3" max="20"/);
+  assert.match(html,/src="\/dashboard.js"/);
+});
+test('Dashboard and legacy links do not load a model, side panels cannot dispatch hardware commands', () => {
+  for (const file of ['index.html','3d.html','cad-preview.html','panels.js','dashboard.js'])
+    assert.doesNotMatch(source(file),/twin\.js|three\.js|\.glb|WebGL/);
+  for (const file of ['3d.html','cad-preview.html'])
+    assert.match(source(file), /location\.replace\('\/' \+ location\.search/);
+  assert.doesNotMatch(source('panels.js'),/\/api\/cmd|\bfetch\s*\(|\bsend\s*\(|\bEventSource\s*\(/);
 });
